@@ -1,0 +1,5 @@
+{
+ "pitch_sign": -1,
+ "steer_sign": 1,
+ "uwagi": "znaki wspolne dla gry: pitch ujemny = przod w gorze; os kierownicy + zwieksza kurs atan2(vx,vz)"
+}

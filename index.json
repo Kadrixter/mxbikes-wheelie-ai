@@ -1,0 +1,26 @@
+{
+ "wersja": 1,
+ "zaktualizowano": "2026-12-13 02:57",
+ "motory": {
+  "112cc_HONDA_CR06_X5_SM": {
+   "rekord": 136.11,
+   "epizody": 35
+  },
+  "1990_Piaggio_Vespa_PK50N": {
+   "rekord": 12.12,
+   "epizody": 9
+  },
+  "SM1OEM_2021_KTM_450_SXF": {
+   "rekord": 170.23,
+   "epizody": 1
+  },
+  "SM1OEM_2021_KTM_450_SXF_bieg4": {
+   "rekord": 61.74,
+   "epizody": 16
+  },
+  "SM1OEM_2021_KTM_450_SXF_gaz": {
+   "rekord": 195.94,
+   "epizody": 568
+  }
+ }
+}
