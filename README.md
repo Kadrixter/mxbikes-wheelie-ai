@@ -17,7 +17,7 @@ Nazwa folderu w `wiedza/` to `bike_id` z telemetrii gry. Rekord to wynik bota: m
 
 ## Najprościej: instalator
 
-1. Pobierz `shhh_instalator.exe` z zakładki [Releases](https://github.com/Kadrixter/mxbikes-wheelie-ai/releases/latest). Nie trzeba instalować Pythona.
+1. Pobierz `shhh_instalator.exe` (ok. 12 MB) z zakładki [Releases](https://github.com/Kadrixter/mxbikes-wheelie-ai/releases/latest). Nie trzeba instalować Pythona. Instalator pobiera aktualne pluginy i program z tego repo, więc potrzebny jest internet.
 2. Zamknij grę i uruchom instalator. Sam znajdzie MX Bikes ze Steama (albo wskażesz folder `plugins`), skopiuje pluginy, zainstaluje program w `%LOCALAPPDATA%\Programs\shhh`, zrobi skrót na pulpicie i w menu Start i pobierze wiedzę z tego repo.
 3. Uruchom grę, wejdź w Options > Controls i w instalatorze kliknij „Gaz (15 s)”, a potem w grze akcję Throttle. Tak samo „Hamulec tył (15 s)” i Rear brake.
 4. Od teraz wystarczy skrót **shhh** i wyjazd na tor.

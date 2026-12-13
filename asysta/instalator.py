@@ -1,25 +1,62 @@
-r"""shhh - instalator (okienko): pluginy do MX Bikes, program, skroty, wiedza z GitHuba, przypisanie gazu i hamulca.
+r"""shhh - maly instalator (okienko): pobiera z GitHuba pluginy i shhh.exe, robi skroty, pobiera wiedze,
+pomaga przypisac gaz i hamulec. Bez pygame i bez spakowanych plikow, zeby exe byl maly.
 
-Budowanie (PyInstaller, w srodku shhh.exe i pluginy):
-  python -m PyInstaller --onefile --windowed --name shhh_instalator --add-data <shhh.exe>;. --add-data <plugin>;plugin ... instalator.py
+Budowanie:
+  python -m PyInstaller --onefile --windowed --name shhh_instalator instalator.py
 """
-import os, shutil, subprocess, sys, threading, time, tkinter as tk
+import os, re, shutil, subprocess, sys, threading, time, tkinter as tk, urllib.request, winreg
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import asysta as A
-
-BUNDLE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+REPO = "Kadrixter/mxbikes-wheelie-ai"
+RAW = f"https://raw.githubusercontent.com/{REPO}/main/plugin/"
+EXE_URL = f"https://github.com/{REPO}/releases/latest/download/shhh.exe"
+PLUGINY = ["shhh.dlo", "claude_telemetry.dlo", "claude_pad.dli", "shhh_data/RobotoMono-Regular.fnt"]
 PROG = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "Programs" / "shhh"
+EXE = PROG / "shhh.exe"
 DESKTOP = Path(os.environ.get("USERPROFILE", str(Path.home()))) / "Desktop"
 STARTMENU = Path(os.environ.get("APPDATA", str(Path.home()))) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+NOWIN = 0x08000000
 BG, FG, MUTED, ACC, ERR = "#15171c", "#e6e6e6", "#9aa0aa", "#5fd38d", "#e07a6b"
+
+def znajdz_gre():
+    """Folder plugins MX Bikes ze Steama (rejestr + libraryfolders.vdf)."""
+    steam = []
+    for root, key in ((winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam"), (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam")):
+        try:
+            with winreg.OpenKey(root, key) as k:
+                for name in ("SteamPath", "InstallPath"):
+                    try: steam.append(Path(winreg.QueryValueEx(k, name)[0]))
+                    except OSError: pass
+        except OSError: pass
+    steam.append(Path(r"C:\Program Files (x86)\Steam"))
+    libs = []
+    for s in steam:
+        libs.append(s)
+        vdf = s / "steamapps" / "libraryfolders.vdf"
+        if vdf.exists():
+            libs += [Path(p.replace("\\\\", "\\")) for p in re.findall(r'"path"\s+"([^"]+)"', vdf.read_text(errors="ignore"))]
+    for lib in libs:
+        pl = lib / "steamapps" / "common" / "MX Bikes" / "plugins"
+        if (pl.parent / "mxbikes.exe").exists(): return pl
+    return None
+
+def pobierz(url, cel, postep=None):
+    """Pobiera do pliku .part i podmienia dopiero na koncu (stary plik zostaje, gdy cos pojdzie nie tak)."""
+    cel.parent.mkdir(parents=True, exist_ok=True)
+    tmp = cel.with_name(cel.name + ".part")
+    req = urllib.request.Request(url, headers={"User-Agent": "shhh-instalator"})
+    with urllib.request.urlopen(req, timeout=30) as r, open(tmp, "wb") as f:
+        total = int(r.headers.get("Content-Length") or 0); done = 0
+        while chunk := r.read(1 << 16):
+            f.write(chunk); done += len(chunk)
+            if postep and total: postep(done, total)
+    os.replace(tmp, cel)
 
 def skrot(lnk, target):
     ps = (f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{lnk}');"
           f"$s.TargetPath='{target}';$s.WorkingDirectory='{Path(target).parent}';$s.Save()")
-    subprocess.run(["powershell", "-NoProfile", "-Command", ps], creationflags=0x08000000, check=False)
+    subprocess.run(["powershell", "-NoProfile", "-Command", ps], creationflags=NOWIN, check=False)
 
 class App:
     def __init__(self, root):
@@ -27,23 +64,21 @@ class App:
         root.title("shhh - instalator"); root.configure(bg=BG); root.resizable(False, False)
         f = lambda size=10, w="normal": ("Segoe UI", size, w)
         tk.Label(root, text="shhh", font=f(26, "bold"), bg=BG, fg=FG).pack(anchor="w", padx=24, pady=(18, 0))
-        tk.Label(root, text="Asystent wheelie do MX Bikes: nakładka w grze i AI, które trzyma gaz i tylny hamulec.",
-                 font=f(10), bg=BG, fg=MUTED).pack(anchor="w", padx=24)
+        tk.Label(root, text="Asystent wheelie do MX Bikes: nakładka w grze i AI, które trzyma gaz i tylny hamulec.\n"
+                            "Instalator pobiera aktualne pliki z GitHuba.", font=f(10), bg=BG, fg=MUTED, justify="left").pack(anchor="w", padx=24)
 
         box = tk.Frame(root, bg=BG); box.pack(fill="x", padx=24, pady=(16, 4))
         tk.Label(box, text="1. Folder pluginów MX Bikes", font=f(11, "bold"), bg=BG, fg=FG).grid(row=0, column=0, sticky="w", columnspan=2)
-        pl = A.znajdz_gre()
+        pl = znajdz_gre()
         self.game = tk.StringVar(value=str(pl) if pl else "")
         tk.Entry(box, textvariable=self.game, width=62, bg="#22262e", fg=FG, insertbackground=FG, relief="flat").grid(row=1, column=0, sticky="we", pady=4)
         tk.Button(box, text="Zmień...", command=self.wybierz, bg="#2b303a", fg=FG, relief="flat", padx=10).grid(row=1, column=1, padx=(8, 0))
         if not pl:
             tk.Label(box, text="Nie znalazłem gry automatycznie - wskaż folder MX Bikes\\plugins.", font=f(9), bg=BG, fg=ERR).grid(row=2, column=0, sticky="w")
 
-        self.desk = tk.BooleanVar(value=True); self.know = tk.BooleanVar(value=True)
-        opt = tk.Frame(root, bg=BG); opt.pack(fill="x", padx=24)
-        for txt, var in (("Skrót na pulpicie", self.desk), ("Pobierz wiedzę z GitHuba", self.know)):
-            tk.Checkbutton(opt, text=txt, variable=var, bg=BG, fg=FG, selectcolor="#22262e", activebackground=BG,
-                           activeforeground=FG, font=f(10)).pack(anchor="w")
+        self.desk = tk.BooleanVar(value=True)
+        tk.Checkbutton(root, text="Skrót na pulpicie", variable=self.desk, bg=BG, fg=FG, selectcolor="#22262e",
+                       activebackground=BG, activeforeground=FG, font=f(10)).pack(anchor="w", padx=24)
         self.btn = tk.Button(root, text="Instaluj", command=self.instaluj, bg=ACC, fg="#0d1a12", relief="flat",
                              font=f(11, "bold"), padx=18, pady=6)
         self.btn.pack(anchor="w", padx=24, pady=(10, 6))
@@ -67,9 +102,11 @@ class App:
         tk.Button(foot, text="Uruchom shhh", command=self.uruchom, bg="#2b303a", fg=FG, relief="flat", padx=12).pack(side="right")
         self.lines = []
 
-    def log(self, s, color=None):
-        self.lines = (self.lines + [s])[-9:]
-        self.root.after(0, lambda: self.status.config(text="\n".join(self.lines), fg=color or FG))
+    def log(self, s, color=None, nadpisz=False):
+        if nadpisz and self.lines: self.lines[-1] = s
+        else: self.lines = (self.lines + [s])[-9:]
+        txt = "\n".join(self.lines)
+        self.root.after(0, lambda: self.status.config(text=txt, fg=color or FG))
 
     def wybierz(self):
         d = filedialog.askdirectory(title="Folder MX Bikes\\plugins")
@@ -84,41 +121,46 @@ class App:
             if not (pl.parent / "mxbikes.exe").exists():
                 self.log("To nie jest folder MX Bikes\\plugins (brak mxbikes.exe obok).", ERR); return
             self.log(f"Pluginy -> {pl}")
-            (pl / "shhh_data").mkdir(parents=True, exist_ok=True)
-            for f in A.PLUGINY:
-                try: shutil.copy(BUNDLE / "plugin" / f, pl / f); self.log(f"  {f}")
+            for f in PLUGINY + ([] if (pl / "shhh.ini").exists() else ["shhh.ini"]):
+                try: pobierz(RAW + f, pl / f); self.log(f"  {f}")
                 except PermissionError:
                     self.log(f"  {f}: plik zajęty - zamknij grę i kliknij Instaluj jeszcze raz", ERR); return
-            if not (pl / "shhh.ini").exists(): shutil.copy(BUNDLE / "plugin" / "shhh.ini", pl / "shhh.ini")
-            PROG.mkdir(parents=True, exist_ok=True)
-            try: shutil.copy(BUNDLE / "shhh.exe", PROG / "shhh.exe"); self.log(f"Program -> {PROG}")
-            except PermissionError: self.log("shhh.exe jest uruchomiony - zamknij go i kliknij Instaluj jeszcze raz", ERR); return
+            self.log("Pobieram program shhh.exe...")
+            try:
+                pobierz(EXE_URL, EXE, lambda d, t: self.log(f"Pobieram program shhh.exe... {d * 100 // t}% ({t >> 20} MB)", nadpisz=True))
+            except PermissionError:
+                self.log("shhh.exe jest uruchomiony - zamknij go i kliknij Instaluj jeszcze raz", ERR); return
             STARTMENU.mkdir(parents=True, exist_ok=True)
-            skrot(str(STARTMENU / "shhh.lnk"), str(PROG / "shhh.exe"))
-            if self.desk.get(): skrot(str(DESKTOP / "shhh.lnk"), str(PROG / "shhh.exe")); self.log("Skrót na pulpicie i w menu Start")
-            if self.know.get():
-                self.log("Pobieram wiedzę z GitHuba...")
-                try: self.log("  " + A.update_wiedzy(A.DOMYSLNE["github"], A.DOMYSLNE["galaz"], log=lambda s: None))
-                except Exception as e: self.log(f"  nie udało się ({type(e).__name__}) - exe spróbuje przy starcie", ERR)
+            skrot(str(STARTMENU / "shhh.lnk"), str(EXE))
+            if self.desk.get(): skrot(str(DESKTOP / "shhh.lnk"), str(EXE))
+            self.log("Skróty: menu Start" + (" i pulpit" if self.desk.get() else ""))
+            self.log("Pobieram wiedzę z GitHuba...")
+            r = subprocess.run([str(EXE), "--update"], cwd=str(PROG), capture_output=True, text=True, creationflags=NOWIN)
+            last = [l for l in (r.stdout or "").splitlines() if l.startswith("update:")]
+            self.log("  " + (last[-1] if last else "nie udało się - program spróbuje przy starcie"), None if last else ERR)
             self.log("Gotowe. Uruchom grę i zrób krok 2 (przypisanie gazu i hamulca).", ACC)
+        except Exception as e:
+            self.log(f"Błąd: {type(e).__name__}: {e}", ERR)
         finally:
             self.root.after(0, lambda: self.btn.config(state="normal"))
 
     def bind(self, axis):
+        if not EXE.exists(): self.log("Najpierw zainstaluj.", ERR); return
         for b in self.bind_btns: b.config(state="disabled")
         def run():
-            p = A.Pad(); t0 = time.perf_counter(); last = -1
-            while (el := time.perf_counter() - t0) < 15.0:
-                left = int(15 - el)
-                if left != last: self.log(f"Ruszam osią '{'gaz' if axis == 'gaz' else 'hamulec tył'}' Claude Pad... kliknij akcję w Controls ({left} s)"); last = left
-                p.neutral(); p.set(**{axis: 0.5 - 0.5 * A.math.cos(el * A.math.pi)}); p.send(); time.sleep(0.01)
-            p.neutral(); p.send(); self.log("Koniec. Sprawdź w Controls, czy przy akcji jest Claude Pad.", ACC)
+            p = subprocess.Popen([str(EXE), "--bind", axis], cwd=str(PROG), creationflags=NOWIN,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            t0 = time.time(); self.log("")
+            while p.poll() is None:
+                left = max(0, int(17 - (time.time() - t0)))
+                self.log(f"Ruszam osią '{'gaz' if axis == 'gaz' else 'hamulec tył'}' Claude Pad - kliknij akcję w Controls (ok. {left} s)", nadpisz=True)
+                time.sleep(0.25)
+            self.log("Koniec. Sprawdź w Controls, czy przy akcji jest Claude Pad.", ACC)
             self.root.after(0, lambda: [b.config(state="normal") for b in self.bind_btns])
         threading.Thread(target=run, daemon=True).start()
 
     def uruchom(self):
-        exe = PROG / "shhh.exe"
-        if exe.exists(): subprocess.Popen([str(exe)], cwd=str(PROG), creationflags=0x00000010)
+        if EXE.exists(): subprocess.Popen([str(EXE)], cwd=str(PROG), creationflags=0x00000010)
         else: self.log("Najpierw zainstaluj.", ERR)
 
     def odinstaluj(self):
