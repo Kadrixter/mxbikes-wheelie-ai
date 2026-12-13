@@ -7,7 +7,7 @@ Nakładka w grze i AI, które trzyma gaz i tylny hamulec przy jeździe na tylnym
 | Folder | Co jest w środku |
 |---|---|
 | `plugin/` | `shhh.dlo` (nakładka rysowana w grze), `shhh.ini` (wygląd), `shhh_data/` (czcionka), `claude_telemetry.dlo` (telemetria), `claude_pad.dli` (wirtualny pad, przez który AI daje gaz i hamulec) |
-| `asysta/` | `asysta.py` (asystent, menu ustawień, update wiedzy), `mxb.py` (telemetria i pad od strony Pythona) |
+| `asysta/` | `asysta.py` (asystent, menu ustawień, update wiedzy), `mxb.py` (telemetria i pad od strony Pythona), `instalator.py` (źródło instalatora) |
 | `wiedza/` | `<motor>/wheelie_state.json`: najlepsze parametry jazdy dla motoru (albo motoru i biegu `_bieg4`, albo trybu „sam gaz” `_gaz`); `wspolne.json`: znaki osi gry |
 | `index.json` | lista motorów z rekordem i liczbą prób, data aktualizacji |
 | `setupy/` | setup „claude wheelie” do KTM 450 SX-F SM i wynik jego porównania z setupem wyjściowym |
@@ -15,14 +15,14 @@ Nakładka w grze i AI, które trzyma gaz i tylny hamulec przy jeździe na tylnym
 
 Nazwa folderu w `wiedza/` to `bike_id` z telemetrii gry. Rekord to wynik bota: mniej więcej sekundy na kole plus 1 punkt za każde 100 m.
 
-## Najprościej: shhh.exe
+## Najprościej: instalator
 
-1. Pobierz `shhh.exe` z zakładki [Releases](https://github.com/Kadrixter/mxbikes-wheelie-ai/releases/latest). Nie trzeba instalować Pythona.
-2. Zamknij grę i uruchom w wierszu poleceń `shhh.exe --instaluj`. Exe sam znajdzie MX Bikes ze Steama i skopiuje pluginy.
-3. Uruchom grę. W Controls przypisz gaz i hamulec tylny do Claude Pad: `shhh.exe --bind gaz`, potem `shhh.exe --bind tyl`, i w ciągu 15 s kliknij odpowiednią akcję.
-4. Od teraz wystarczy dwuklik w `shhh.exe` i wyjazd na tor. Przy pierwszym uruchomieniu exe sam pobierze wiedzę z tego repo.
+1. Pobierz `shhh_instalator.exe` z zakładki [Releases](https://github.com/Kadrixter/mxbikes-wheelie-ai/releases/latest). Nie trzeba instalować Pythona.
+2. Zamknij grę i uruchom instalator. Sam znajdzie MX Bikes ze Steama (albo wskażesz folder `plugins`), skopiuje pluginy, zainstaluje program w `%LOCALAPPDATA%\Programs\shhh`, zrobi skrót na pulpicie i w menu Start i pobierze wiedzę z tego repo.
+3. Uruchom grę, wejdź w Options > Controls i w instalatorze kliknij „Gaz (15 s)”, a potem w grze akcję Throttle. Tak samo „Hamulec tył (15 s)” i Rear brake.
+4. Od teraz wystarczy skrót **shhh** i wyjazd na tor.
 
-Wiedzę i ustawienia exe trzyma w `%APPDATA%\shhh`.
+Wiedzę i ustawienia program trzyma w `%APPDATA%\shhh`. W instalatorze jest też przycisk „Odinstaluj”.
 
 ## Instalacja ręczna (Python)
 
