@@ -19,8 +19,10 @@ Nazwa folderu w `wiedza/` to `bike_id` z telemetrii gry. Rekord to wynik bota: m
 
 1. Pobierz `shhh_instalator.exe` (ok. 12 MB) z zakładki [Releases](https://github.com/Kadrixter/mxbikes-wheelie-ai/releases/latest). Nie trzeba instalować Pythona. Instalator pobiera aktualne pluginy i program z tego repo, więc potrzebny jest internet.
 2. Zamknij grę i uruchom instalator. Sam znajdzie MX Bikes ze Steama (albo wskażesz folder `plugins`), skopiuje pluginy, zainstaluje program w `%LOCALAPPDATA%\Programs\shhh`, zrobi skrót na pulpicie i w menu Start i pobierze wiedzę z tego repo.
-3. Uruchom grę, wejdź w Options > Controls i w instalatorze kliknij „Gaz (15 s)”, a potem w grze akcję Throttle. Tak samo „Hamulec tył (15 s)” i Rear brake.
-4. Od teraz wystarczy skrót **shhh** i wyjazd na tor.
+3. Instalator sam przypisuje w grze Throttle i Rear brake do **Claude Pad** we wszystkich profilach (wpis w `controls.txt`, kopia jako `controls.txt.przed_shhh`). Gra musi być wtedy zamknięta.
+4. Od teraz uruchamiasz skrót **shhh**, a potem grę. Twój gaz (R2/RT) i hamulec tylny (L2/LT) z pada idą do gry przez shhh, więc **bez włączonego shhh gaz nie działa**. Spusty, z których shhh je czyta, zmienisz w menu pod T.
+
+Dlaczego tak: AI może dawać gaz tylko przez Claude Pad. Jeśli w grze gaz jest przypisany bezpośrednio do twojego pada, AI nie ma nad nim kontroli. W Controls przy Throttle i Rear brake powinno być „C1 Axis 2” i „C1 Axis 4” (Claude Pad; numer może się różnić), a nie oś twojego pada.
 
 Wiedzę i ustawienia program trzyma w `%APPDATA%\shhh`. W instalatorze jest też przycisk „Odinstaluj”.
 

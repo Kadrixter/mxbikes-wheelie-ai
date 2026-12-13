@@ -41,6 +41,41 @@ def znajdz_gre():
         if (pl.parent / "mxbikes.exe").exists(): return pl
     return None
 
+PAD_GUID = "c1a0de00-6d78-4b00-8000-436c61756465"          # Claude Pad (claude_pad.dli), taki sam na kazdym komputerze
+LINIE = {"CTRL_THROTTLE": f"CTRL_THROTTLE C_AXIS {PAD_GUID} 1 0 0.000000 0.000000 0.000000 0 0.000000 0.000000 0 0.000000 0.000000 0.000000",
+         "CTRL_REARBRAKE": f"CTRL_REARBRAKE C_AXIS {PAD_GUID} 3 0 0.000000 0.000000 0.000000 0 0.000000 0.000000 0 0.000000 0.000000 0.000000"}
+
+def profile():
+    """Pliki controls.txt wszystkich profili MX Bikes (Dokumenty moga byc przeniesione, np. na OneDrive)."""
+    docs = Path.home() / "Documents"
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
+            docs = Path(os.path.expandvars(winreg.QueryValueEx(k, "Personal")[0]))
+    except OSError: pass
+    return sorted((docs / "PiBoSo" / "MX Bikes" / "profiles").glob("*/controls.txt"))
+
+def gra_dziala():
+    r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq mxbikes.exe", "/NH"], capture_output=True, text=True, creationflags=NOWIN)
+    return "mxbikes.exe" in (r.stdout or "").lower()
+
+def przypisz_w_profilu(ctrl):
+    """Gaz i hamulec tylny -> osie Claude Pad. Kopia controls.txt.przed_shhh przy pierwszej zmianie. Zwraca opis."""
+    raw = ctrl.read_bytes().decode("latin-1")
+    lines = raw.replace("\r\n", "\n").split("\n")
+    if lines and lines[-1] == "": lines.pop()
+    stare = {l.split(" ", 1)[0]: l for l in lines if l.strip()}
+    if all(stare.get(k) == v for k, v in LINIE.items()): return "już przypisane"
+    bak = ctrl.with_name("controls.txt.przed_shhh")
+    if not bak.exists(): shutil.copy(ctrl, bak)
+    out, done = [], set()
+    for l in lines:
+        k = l.split(" ", 1)[0]
+        if k in LINIE: out.append(LINIE[k]); done.add(k)
+        else: out.append(l)
+    out += [v for k, v in LINIE.items() if k not in done]
+    ctrl.write_bytes(("\r\n".join(out) + "\r\n").encode("latin-1"))
+    return "przypisano"
+
 def pobierz(url, cel, postep=None):
     """Pobiera do pliku .part i podmienia dopiero na koncu (stary plik zostaje, gdy cos pojdzie nie tak)."""
     cel.parent.mkdir(parents=True, exist_ok=True)
@@ -84,12 +119,15 @@ class App:
         self.btn.pack(anchor="w", padx=24, pady=(10, 6))
         tk.Label(root, text="Zamknij grę przed instalacją (gra wczytuje pluginy tylko przy starcie).", font=f(9), bg=BG, fg=MUTED).pack(anchor="w", padx=24)
 
-        tk.Label(root, text="2. Przypisanie w grze", font=f(11, "bold"), bg=BG, fg=FG).pack(anchor="w", padx=24, pady=(16, 0))
-        tk.Label(root, text="Uruchom grę, wejdź w Options > Controls, kliknij przycisk poniżej, a potem w ciągu 15 s\n"
-                            "akcję w grze (Throttle albo Rear brake). Kierownica, jeździec i biegi zostają na Twoim padzie.",
+        tk.Label(root, text="2. Gaz i hamulec tylny dla AI", font=f(11, "bold"), bg=BG, fg=FG).pack(anchor="w", padx=24, pady=(16, 0))
+        tk.Label(root, text="Instaluj sam przypisuje w grze Throttle i Rear brake do Claude Pad (we wszystkich profilach).\n"
+                            "Twój gaz i hamulec z pada przechodzą przez shhh, więc shhh musi być włączony podczas jazdy.\n"
+                            "Ręcznie (gdy gra jest włączona): Options > Controls, przycisk poniżej, w ciągu 15 s kliknij akcję w grze.",
                  font=f(9), bg=BG, fg=MUTED, justify="left").pack(anchor="w", padx=24)
         bb = tk.Frame(root, bg=BG); bb.pack(anchor="w", padx=24, pady=6)
         self.bind_btns = []
+        b = tk.Button(bb, text="Przypisz automatycznie", command=self.przypisz, bg="#2b303a", fg=FG, relief="flat", padx=12, pady=4)
+        b.pack(side="left", padx=(0, 8))
         for txt, axis in (("Gaz (15 s)", "gaz"), ("Hamulec tył (15 s)", "tyl")):
             b = tk.Button(bb, text=txt, command=lambda a=axis: self.bind(a), bg="#2b303a", fg=FG, relief="flat", padx=12, pady=4)
             b.pack(side="left", padx=(0, 8)); self.bind_btns.append(b)
@@ -134,15 +172,29 @@ class App:
             skrot(str(STARTMENU / "shhh.lnk"), str(EXE))
             if self.desk.get(): skrot(str(DESKTOP / "shhh.lnk"), str(EXE))
             self.log("Skróty: menu Start" + (" i pulpit" if self.desk.get() else ""))
+            self._przypisz()
             self.log("Pobieram wiedzę z GitHuba...")
             r = subprocess.run([str(EXE), "--update"], cwd=str(PROG), capture_output=True, text=True, creationflags=NOWIN)
             last = [l for l in (r.stdout or "").splitlines() if l.startswith("update:")]
             self.log("  " + (last[-1] if last else "nie udało się - program spróbuje przy starcie"), None if last else ERR)
-            self.log("Gotowe. Uruchom grę i zrób krok 2 (przypisanie gazu i hamulca).", ACC)
+            self.log("Gotowe. Uruchom skrót shhh, potem grę.", ACC)
         except Exception as e:
             self.log(f"Błąd: {type(e).__name__}: {e}", ERR)
         finally:
             self.root.after(0, lambda: self.btn.config(state="normal"))
+
+    def przypisz(self):
+        threading.Thread(target=self._przypisz, daemon=True).start()
+
+    def _przypisz(self):
+        if gra_dziala():
+            self.log("Gaz/hamulec: zamknij grę (zapisuje sterowanie przy wyjściu) albo przypisz ręcznie.", ERR); return
+        prof = profile()
+        if not prof:
+            self.log("Gaz/hamulec: brak profilu z controls.txt - uruchom raz grę albo przypisz ręcznie.", ERR); return
+        for c in prof:
+            try: self.log(f"Gaz/hamulec -> Claude Pad, profil {c.parent.name}: {przypisz_w_profilu(c)}")
+            except OSError as e: self.log(f"profil {c.parent.name}: {e}", ERR)
 
     def bind(self, axis):
         if not EXE.exists(): self.log("Najpierw zainstaluj.", ERR); return
