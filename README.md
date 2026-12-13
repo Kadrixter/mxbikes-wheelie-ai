@@ -15,7 +15,16 @@ Nakładka w grze i AI, które trzyma gaz i tylny hamulec przy jeździe na tylnym
 
 Nazwa folderu w `wiedza/` to `bike_id` z telemetrii gry. Rekord to wynik bota: mniej więcej sekundy na kole plus 1 punkt za każde 100 m.
 
-## Instalacja
+## Najprościej: shhh.exe
+
+1. Pobierz `shhh.exe` z zakładki [Releases](https://github.com/Kadrixter/mxbikes-wheelie-ai/releases/latest). Nie trzeba instalować Pythona.
+2. Zamknij grę i uruchom w wierszu poleceń `shhh.exe --instaluj`. Exe sam znajdzie MX Bikes ze Steama i skopiuje pluginy.
+3. Uruchom grę. W Controls przypisz gaz i hamulec tylny do Claude Pad: `shhh.exe --bind gaz`, potem `shhh.exe --bind tyl`, i w ciągu 15 s kliknij odpowiednią akcję.
+4. Od teraz wystarczy dwuklik w `shhh.exe` i wyjazd na tor. Przy pierwszym uruchomieniu exe sam pobierze wiedzę z tego repo.
+
+Wiedzę i ustawienia exe trzyma w `%APPDATA%\shhh`.
+
+## Instalacja ręczna (Python)
 
 1. Skopiuj zawartość `plugin/` do `MX Bikes\plugins\` i uruchom grę od nowa (gra wczytuje pluginy tylko przy starcie).
 2. Skopiuj `asysta/` w dowolne miejsce. Potrzebny jest Python 3 i `pygame-ce` (`pip install pygame-ce`, do padów innych niż Xbox, np. DualSense).

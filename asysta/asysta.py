@@ -23,7 +23,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mxb import Tele, Pad
 
-HERE = Path(__file__).resolve().parent
+FROZEN = getattr(sys, "frozen", False)                         # shhh.exe (PyInstaller): wiedza i ustawienia w %APPDATA%\shhh
+HERE = (Path(__import__("os").environ.get("APPDATA", str(Path.home()))) / "shhh") if FROZEN else Path(__file__).resolve().parent
+HERE.mkdir(parents=True, exist_ok=True)
+BUNDLE = Path(getattr(sys, "_MEIPASS", HERE))                   # pliki pluginow spakowane w exe
 MOTORY = HERE / "motory"
 CONF = HERE / "asysta.json"
 MOTORY.mkdir(exist_ok=True)
@@ -352,6 +355,46 @@ def okno(a):
         root.after(50, tick)
     tick(); root.mainloop()
 
+PLUGINY = ["shhh.dlo", "claude_telemetry.dlo", "claude_pad.dli", "shhh_data/RobotoMono-Regular.fnt"]
+
+def znajdz_gre(sprawdz_pluginy=False):
+    """Folder plugins MX Bikes ze Steama (domyslna biblioteka + libraryfolders.vdf). Z sprawdz_pluginy: tylko gdy sa pluginy."""
+    import re, winreg
+    steam = []
+    for root, key in ((winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam"), (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam")):
+        try:
+            with winreg.OpenKey(root, key) as k:
+                for name in ("SteamPath", "InstallPath"):
+                    try: steam.append(Path(winreg.QueryValueEx(k, name)[0]))
+                    except OSError: pass
+        except OSError: pass
+    steam.append(Path(r"C:\Program Files (x86)\Steam"))
+    libs = []
+    for s in steam:
+        libs.append(s)
+        vdf = s / "steamapps" / "libraryfolders.vdf"
+        if vdf.exists():
+            libs += [Path(p.replace("\\\\", "\\")) for p in re.findall(r'"path"\s+"([^"]+)"', vdf.read_text(errors="ignore"))]
+    for lib in libs:
+        pl = lib / "steamapps" / "common" / "MX Bikes" / "plugins"
+        if (pl.parent / "mxbikes.exe").exists():
+            if not sprawdz_pluginy or all((pl / f).exists() for f in PLUGINY[:3]): return pl
+            if sprawdz_pluginy: return None
+    return None
+
+def instaluj():
+    pl = znajdz_gre()
+    if pl is None:
+        print("Nie znalazlem MX Bikes ze Steama. Skopiuj recznie folder 'plugin' z repo do MX Bikes\\plugins."); return
+    src = BUNDLE / "plugin"
+    (pl / "shhh_data").mkdir(parents=True, exist_ok=True)
+    for f in PLUGINY:
+        try: shutil.copy(src / f, pl / f); print(f"  {f} -> {pl}")
+        except PermissionError: print(f"  {f}: plik zajety (zamknij gre i uruchom jeszcze raz)")
+    print("Gotowe. Uruchom gre od nowa, potem w Controls przypisz gaz i hamulec tylny do Claude Pad:")
+    print("  shhh.exe --bind gaz    (i w ciagu 15 s kliknij Throttle)")
+    print("  shhh.exe --bind tyl    (i w ciagu 15 s kliknij Rear brake)")
+
 def bind(axis, sec=15.0):
     p = Pad(); t0 = time.perf_counter()
     print(f"Ruszam osią '{axis}' Claude Pad przez {sec:.0f} s - kliknij akcję w Controls i poczekaj.")
@@ -364,12 +407,20 @@ if __name__ == "__main__":
     ap.add_argument("--bind", choices=["gaz", "tyl"], help="rusza osią Claude Pad do przypisania w grze")
     ap.add_argument("--okno", action="store_true", help="dodatkowo okienko Windows (gdy gra w oknie)")
     ap.add_argument("--update", action="store_true", help="tylko update wiedzy z GitHuba")
+    ap.add_argument("--instaluj", action="store_true", help="kopiuje pluginy (shhh, telemetria, Claude Pad) do folderu gry")
     a = ap.parse_args()
     if a.bind: bind(a.bind); sys.exit()
+    if a.instaluj: instaluj(); sys.exit()
+    cfg = dict(DOMYSLNE)
+    if CONF.exists(): cfg.update(json.loads(CONF.read_text()))
     if a.update:
-        cfg = dict(DOMYSLNE)
-        if CONF.exists(): cfg.update(json.loads(CONF.read_text()))
         print(update_wiedzy(cfg["github"], cfg.get("galaz", "main"))); sys.exit()
+    if not any(MOTORY.glob("*/wheelie_state.json")):             # pierwsze uruchomienie: pobierz wiedze
+        print("Brak wiedzy - pobieram z GitHuba...", flush=True)
+        try: print(update_wiedzy(cfg["github"], cfg.get("galaz", "main")))
+        except Exception as e: print(f"  nie udalo sie ({type(e).__name__}); AI bez wiedzy nic nie zrobi")
+    if FROZEN and not znajdz_gre(sprawdz_pluginy=True):
+        print("Uwaga: w folderze gry brakuje pluginow - uruchom 'shhh.exe --instaluj' i zrestartuj gre.", flush=True)
     asy = Asysta()
     if a.okno:
         th = threading.Thread(target=asy.loop, daemon=True); th.start()
