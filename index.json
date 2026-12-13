@@ -1,6 +1,6 @@
 {
  "wersja": 1,
- "zaktualizowano": "2026-12-13 02:57",
+ "zaktualizowano": "2026-12-13 03:00",
  "motory": {
   "112cc_HONDA_CR06_X5_SM": {
    "rekord": 136.11,
@@ -17,6 +17,14 @@
   "SM1OEM_2021_KTM_450_SXF_bieg4": {
    "rekord": 61.74,
    "epizody": 16
+  },
+  "SM1OEM_2021_KTM_450_SXF_bieg4_gaz": {
+   "rekord": 2.19,
+   "epizody": 367
+  },
+  "SM1OEM_2021_KTM_450_SXF_bieg5": {
+   "rekord": 0.0,
+   "epizody": 0
   },
   "SM1OEM_2021_KTM_450_SXF_gaz": {
    "rekord": 195.94,

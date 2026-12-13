@@ -1,0 +1,80 @@
+{
+ "najlepszy": {
+  "n": 15,
+  "srednia": 94.33414920459897,
+  "mediana": 96.64021233840452,
+  "srednia_bez_skrajnych": 91.92982758946653,
+  "max": 219.9064895126622,
+  "ponad_10s": 10,
+  "ponad_30s": 8,
+  "proby": [
+   200.38,
+   0.02,
+   206.28,
+   20.9,
+   203.54,
+   0.02,
+   7.95,
+   11.94,
+   219.91,
+   98.93,
+   1.65,
+   96.64,
+   205.47,
+   0.02,
+   141.36
+  ],
+  "setup": {
+   "zebatka_tyl": 0,
+   "zebatka_przod": 4,
+   "t_preload": 24,
+   "t_sprezyna": 2,
+   "wahacz": 1,
+   "cisnienie_tyl": 0,
+   "t_odbicie": 8,
+   "t_lsc": 5,
+   "p_preload": 3,
+   "widelec_wysokosc": 11,
+   "lacznik": 1
+  }
+ },
+ "od claude": {
+  "n": 15,
+  "srednia": 7.342921744475767,
+  "mediana": 7.876210148109366,
+  "srednia_bez_skrajnych": 7.096169188240246,
+  "max": 17.873648994477673,
+  "ponad_10s": 2,
+  "ponad_30s": 0,
+  "proby": [
+   17.87,
+   7.88,
+   9.93,
+   1.34,
+   8.87,
+   6.59,
+   2.4,
+   8.15,
+   0.02,
+   8.34,
+   13.8,
+   6.75,
+   1.96,
+   9.05,
+   7.2
+  ],
+  "setup": {
+   "zebatka_tyl": 1,
+   "zebatka_przod": 2,
+   "t_preload": 18,
+   "t_sprezyna": 3,
+   "wahacz": 1,
+   "cisnienie_tyl": 0,
+   "t_odbicie": 8,
+   "t_lsc": 9,
+   "p_preload": 3,
+   "widelec_wysokosc": 11,
+   "lacznik": 1
+  }
+ }
+}
