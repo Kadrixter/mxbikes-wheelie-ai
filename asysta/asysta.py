@@ -166,7 +166,7 @@ def update_wiedzy(repo, galaz="main", log=print):
         if "/" in name or "\\" in name or ".." in name: continue          # tylko nazwy folderow
         local = MOTORY / name / "wheelie_state.json"
         loc_score = json.loads(local.read_text()).get("best_score", 0.0) if local.exists() else None
-        if loc_score is not None and meta.get("rekord", 0.0) <= loc_score + 1e-6: bez += 1; continue
+        if loc_score is not None and meta.get("rekord", 0.0) <= loc_score + 0.01: bez += 1; continue   # index ma rekord zaokraglony do 0,01
         st = json.loads(get(f"wiedza/{name}/wheelie_state.json"))
         if not isinstance(st.get("best"), dict) or not all(isinstance(v, (int, float)) for v in st["best"].values()):
             log(f"  pomijam {name}: zly format"); continue
